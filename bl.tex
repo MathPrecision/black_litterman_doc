@@ -1,0 +1,460 @@
+\documentclass[11pt]{article}
+
+% Packages for math and fonts
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage[utf8]{inputenc} % Encoding
+\usepackage[T1]{fontenc}    % Font encoding
+\usepackage{geometry}       % Page margins
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{bbm}
+
+\geometry{margin=1in}
+\setlength{\parindent}{0pt}    % No indentation at start of paragraphs
+\setlength{\parskip}{1em}      % Vertical space between paragraphs
+
+
+% Theorem environments
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\var}{var}
+\DeclareMathOperator{\cov}{cov}
+\DeclareMathOperator{\cor}{cor}
+\DeclareMathOperator{\E}{\mathrm{E}}
+\DeclareMathOperator{\Var}{\mathrm{Var}}
+\DeclareMathOperator{\Cov}{\mathrm{Cov}}
+\DeclareMathOperator{\R}{\mathbb{R}}
+\DeclareMathOperator{\N}{\mathbb{N}}
+
+% Title and author
+\title{Background on the Black-Litterman model}
+\author{Dominik Stich}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+The Black-Litterman model was developed to be able to induce some custom views on Assets and their returns into the common Markovitz/CAPM framework.
+The central idea is to introduce a Bayesian prior on asset returns as well as allowing outside \textit{views} on the linear relations between assets.
+The asset returns are then interpreted as a noisy pull from the prior. Since it is the views, that are supposed to inform the final asset returns, we naturally switch 
+to the predictive distribution of Returns given Views.
+
+This document aims to provide some mathematical background on the set-up of the model. We will keep it short while trying to be as mathematically concise as possible.
+
+\section{The Black-Litterman setup}
+The basic setup of the model is as follows:
+\begin{enumerate}
+  \item[\(\bullet\)] \(N\in \N\), the dimension of the space (number of assets considered)
+  \item[\(\bullet\)] \(\Pi\in\R^N\), a vector of prior returns
+  \item[\(\bullet\)] \(P\in M(K\times N)\), a matrix expressing the views on the asset returns
+  \item[\(\bullet\)] \(\Lambda\in M(K\times K)\), a \textbf{diagonal} covariance matrix with \(\Lambda_{ij} = \delta_{ij}\lambda_{i}^2\) expressing the uncertainty of the views
+  \item[\(\bullet\)] \(\Sigma \in M(N\times N)\), the covariance matrix of asset returns
+  \item[\(\bullet\)] \(\tau>0\), the scaling of asset uncertainty
+  \item[\(\bullet\)] \(\left(\Omega, \mathcal{A}, P\right)\), a probability space
+  \item[\(\bullet\)] Random variables \(M, \epsilon_1, \epsilon_2:\Omega\rightarrow \R^N\) independent of each other with
+  \begin{align}
+    \epsilon_1 &\sim N(0, \Sigma)\\
+    \epsilon_2 &\sim N(0, \Lambda)\\
+    M &\sim N(\Pi, \tau\Sigma)
+  \end{align}
+  and define 
+  \begin{align}
+    R &:= M + \epsilon_1\tag{asset returns}\\
+    V &:= PM + \epsilon_2\tag{views}
+  \end{align}
+\item[\(\bullet\)] We write \(P_\mu:=P(.\vert M=\mu)\)
+\end{enumerate}
+
+In the usual CAPM/Markowitz setup, the returns are modelled with deterministic mean and variance. Here we assume a hidden prior that governs asset returns and we want our 
+views to inform the results of the final optimization. It is therefore natural to look at the predictive distribution \(R\vert V=v\). We will derive that later, first we 
+want to inspect the economic motivation.
+
+\subsection{Economic Interpretation}
+In the above, \(R:\Omega\rightarrow \R^N\) represents the random vector of asset returns, i.e. 
+\(\Sigma\) is the deterministic covariance of the \(N\) assets (usually market implied) and \(\mu\) is their return under the measure \(P_\mu\). 
+
+The prior \(M\) governing the returns is itself random with mean \(\Pi\in\R^N\) and the same covariances as \(R\), however with an uncertainty scaling \(\tau\). 
+
+The reason for this more complicated setup is to create a Baysian system, where outside \textit{views} on the asset returns can be injected into the model.
+The \textbf{view variable} \(V\) is the random variable representing these views. Under \(P_\mu\) it can be written as 
+\begin{equation}
+  V = P\mu + N(0,\Lambda)
+\end{equation}
+From this we see, that the views \(V\) are just linear combinations of the prior returns \(M=\mu\) disturbed by diagonal noise, which represents uncertainty in these views.
+
+For example consider the matrix 
+\begin{equation}
+  P=\begin{bmatrix}
+1 & -1 & 0 & \ldots \\
+1 & -2 & 1 & \ldots \\
+\vdots & \vdots & \ddots & \vdots \\
+0 & \cdots & \cdots & 1
+\end{bmatrix}
+\end{equation}
+Then
+\begin{equation}
+  P\mu=\begin{pmatrix}
+  \mu_1-\mu_2\\
+  \mu_1-2\mu_2+\mu_3\\
+  \vdots\\
+  \mu_K
+\end{pmatrix}
+\end{equation}
+Now let \(v\in \R^K\) be a realization of \(V\), say \(v=(0.02,0,\ldots,0.04)\), then
+\begin{equation}
+  \begin{pmatrix}
+  0.02\\
+  0\\
+  \vdots\\
+  0.04
+\end{pmatrix}
+=
+\begin{pmatrix}
+  \mu_1-\mu_2\\
+  \mu_1-2\mu_2+\mu_3\\
+  \vdots\\
+  \mu_K
+\end{pmatrix} + e_2
+\end{equation}
+where the \(e_2\) is a realizations of the diagonal noise \(\epsilon_2\). 
+
+Essentially \(v\) describes what we believe to be true about the returns. In this example ``asset 1 earns 2\% more than asset 2'', 
+``asset 1 and asset 3 earn the same as two asset 2'' and ``asset \(K\) earns 4\%''
+
+Since it is these views we consider the fundamentals of the model, we want to see how a given view affects the returns, i.e. we are looking to calculate 
+\(P(R\in A\vert V=v)\), the predictive posterior of \(R\) given \(v\). 
+This is of course very common in Baysian setups and we will give the derivation in the next section.
+
+\subsection{Calculating the posterior distribution}
+
+\subsubsection{Predictive posterior of joint normal}
+To derive everything we need, we start with a simple setup. We consider random vectors \(X,Y\) that are jointly normal.
+The mean of this vector is given by 
+\(m = \begin{pmatrix}
+  m_1\\
+  m_2
+\end{pmatrix} 
+:= \begin{pmatrix}
+  \E[X]\\
+  \E[Y]
+\end{pmatrix}\)
+and the covariance matrix by 
+\(\Theta = \begin{bmatrix}
+  \Theta_{XX} & \Theta_{XY}\\
+  \Theta_{YX} & \Theta_{XX}
+\end{bmatrix} := \begin{bmatrix}
+  \Var[X] & \Cov[X,Y]\\
+  \Cov[Y,X] & \Var[Y]
+\end{bmatrix}\).
+
+Attention: \(\Cov[X,Y]\neq \Cov[Y,X]\) since the dimensions must not be the same! However \(\Cov[X,Y]^T = \Cov[Y,X]\) holds.
+
+We want to derive an expression for the conditional density \(f(x\vert y)\) of \(X\vert Y=y\).
+
+We use the up to normalisation notation \(\propto\) in the following derivation. When we write \(f(x)\propto g(x)\), we mean that \(\frac{f(x)}{g(x)}\) 
+does not depend on \(x\). This is very useful when calculating 
+probability densities, since we can always calculate the remaining proportionality factor from the fact, that densities integrate to 1.
+This trick saves us a lot of exhausting calculations.
+
+From general results for conditional densities we know that \(f(x\vert y) = \frac{f(x,y)}{f(y)}\propto f(x,y)\). Since we are interested in the \(x\) variable, the \(y\) is 
+pert of the normalization. Basically we only need to interpret the joint density as a density in \(x\). 
+First note, that (assuming inverses exist) and writing:
+\begin{align*}
+  T &= \Theta_{XX}-\Theta_{XY}\Theta_{YY}^{-1}\Theta_{YX}\\
+  S &= \Theta_{YY}-\Theta_{YX}\Theta_{XX}^{-1}\Theta_{XY}
+\end{align*}
+the inverse of the covariance is given by (this is a general result about inversion of Block matrices and also applying the Woodbury identity)
+\begin{equation}
+  \Theta^{-1} = \begin{bmatrix}
+  T^{-1} & -T^{-1}\Theta_{XY}\Theta_{YY}^{-1}\\
+  -S^{-1}\Theta_{YX}\Theta_{XX}^{-1} & S^{-1}
+\end{bmatrix}
+\end{equation}
+Note also, that the non diagonal elements are transposes of each other, i.e.
+\begin{equation}\label{sym}
+  \left(T^{-1}\Theta_{XY}\Theta_{YY}^{-1}\right)^T = S^{-1}\Theta_{YX}\Theta_{XX}^{-1}
+\end{equation}
+
+With this we find
+\begin{align*}
+  f(x\vert y) & \propto f(x,y) \propto \exp\left(-\frac{1}{2}\begin{pmatrix}
+  x-m_1\\
+  y-m_2
+\end{pmatrix} ^T\Theta^{-1} \begin{pmatrix}
+  x-m_1\\
+  y-m_2
+\end{pmatrix}
+\right)
+  \\&\overset{\eqref{sym}}{\propto} \exp\left(-\frac{1}{2}(x-m_1)^T T^{-1}(x-m_1)+(x-m_1)^T T^{-1}\Theta_{XY}\Theta_{YY}^{-1}(y-m_2)\right)
+  \\&\propto \exp\left(-\frac{1}{2}xT^{-1}x+x^T T^{-1}\left[m_1+\Theta_{XY}\Theta_{YY}^{-1}(y-m_2)\right]\right)
+  \\&\propto \exp\left(-\frac{1}{2}\left[x - \left[m_1+\Theta_{XY}\Theta_{YY}^{-1}(y-m_2)\right]\right]^T T^{-1}\left[x - \left[m_1+\Theta_{XY}\Theta_{YY}^{-1}(y-m_2)\right]\right]\right)
+\end{align*}
+from which follows, that \(X\vert Y=y\) is still normal with
+\begin{align*}
+  \E[X\vert Y=y] &= \E[X]+\Cov[X,Y]\Var[Y]^{-1}(y-\E[Y])\\
+  \Var[X\vert Y=y]& = T = \Var[X]-\Cov[X,Y]\Var[Y]^{-1}\Cov[Y,X]
+\end{align*}
+
+\subsubsection{Predictive posterior in Black-Litterman}
+
+In the Black Litterman context, we have \(R\) and \(V\) as our two normal variables. Due to the setup, these are jointly normal with
+\begin{equation*}
+  \begin{pmatrix}
+  \E[R]\\
+  \E[V]
+\end{pmatrix}
+=
+\begin{pmatrix}
+  \Pi\\
+  P\Pi
+\end{pmatrix}
+\end{equation*}
+and
+\begin{equation*}
+  \Cov\begin{pmatrix}
+  R\\
+  V
+\end{pmatrix}
+=
+\begin{bmatrix}
+  \Var[R] & \Cov[R,V]\\
+  \Cov[V,R] & \Var[V]
+\end{bmatrix}
+=
+\begin{bmatrix}
+  \tau\Sigma + \Sigma & \tau \Sigma P^T\\
+  \tau P\Sigma & \tau P\Sigma P^T+\Lambda
+\end{bmatrix}
+\end{equation*}
+
+From the above we know:
+
+\begin{align}\label{post_v1}
+  \E[R\vert V=v] &= \Pi+\tau\Sigma P^T\left[\tau P \Sigma P^T + \Lambda\right]^{-1}(v-P\Pi)\\
+  \Var[R\vert V=v]& = \tau\Sigma + \Sigma - \tau\Sigma P^T\left[\tau P \Sigma P^T + \Lambda\right]^{-1}\tau P\Sigma
+\end{align}
+
+This is however not the version usually found in the literature. We need some matrix calculus, again using 
+Woodbury's identity:
+
+\begin{align*}
+  \tau\Sigma P^T\left[\tau P \Sigma P^T + \Lambda\right]^{-1} &=\tau\Sigma P^T\left[\Lambda^{-1} -\Lambda^{-1} P \left[(\tau\Sigma)^{-1} + P^T\Lambda^{-1}P\right]^{-1}P^T\Lambda^{-1}\right]
+\end{align*}
+
+Now setting \(\Sigma _{BL}=\left[(\tau\Sigma)^{-1} + P^T\Lambda^{-1}P\right]^{-1}\), we have
+\begin{align}\label{K_ids}
+  \Sigma _{BL}^{-1} &= (\tau\Sigma)^{-1} + P^T\Lambda^{-1}P\\
+  \Leftrightarrow I &= (\tau\Sigma)^{-1}\Sigma _{BL} + P^T\Lambda^{-1}P\Sigma _{BL}\\
+  \Leftrightarrow I &= \Sigma _{BL}(\tau\Sigma)^{-1} + \Sigma _{BL}P^T\Lambda^{-1}P
+\end{align}
+
+and therefore
+\begin{align*}
+  \tau\Sigma P^T\left[\tau P \Sigma P^T + \Lambda\right]^{-1} &=\tau\Sigma P^T\Lambda^{-1} -\tau\Sigma P^T\Lambda^{-1} P \Sigma _{BL} P^T\Lambda^{-1}
+\\ \overset{\eqref{K_ids}}{=} & \tau\Sigma P^T\Lambda^{-1} -\tau\Sigma \left[I - (\tau\Sigma)^{-1}\Sigma _{BL}\right] P^T\Lambda^{-1}
+\\ = & \tau\Sigma P^T\Lambda^{-1} -\tau\Sigma P^T\Lambda^{-1} +\Sigma _{BL} P^T\Lambda^{-1}
+\\ = & \Sigma _{BL} P^T\Lambda^{-1} = \left[(\tau\Sigma)^{-1} + P^T\Lambda^{-1}P\right]^{-1}P^T\Lambda^{-1}
+\end{align*}
+and finally
+\begin{align*}
+  \E[R\vert V=v] &= \Pi+\Sigma _{BL} P^T\Lambda^{-1}(v-P\Pi)\\
+  &=(I-\Sigma _{BL} P^T\Lambda^{-1}P)\Pi+\Sigma _{BL} P^T\Lambda^{-1}v\\
+  &\overset{\eqref{K_ids}}{=}\Sigma _{BL}(\tau\Sigma)^{-1}\Pi+\Sigma _{BL} P^T\Lambda^{-1}v\\
+  &=\Sigma _{BL}\left[(\tau\Sigma)^{-1}\Pi+P^T\Lambda^{-1}v\right]\\
+  &=\left[(\tau\Sigma)^{-1} + P^T\Lambda^{-1}P\right]^{-1}\left[(\tau\Sigma)^{-1}\Pi+P^T\Lambda^{-1}v\right]=:\hat{\mu}\tag{BL-posterior mean}
+\end{align*}
+\begin{align*}
+  \Var[R\vert V=v]& = \tau\Sigma + \Sigma - \tau\Sigma P^T\left[\tau P \Sigma P^T + \Lambda\right]^{-1}\tau P\Sigma\\
+  &= \tau\Sigma + \Sigma- \tau \Sigma _{BL} P^T\Lambda^{-1}P\Sigma\\
+  &=\Sigma + \left(I-\Sigma _{BL} P^T\Lambda^{-1}P\right)\tau \Sigma 
+  \\&\overset{\eqref{K_ids}}{=} \Sigma +\Sigma _{BL}\tag{BL-predictive posterior covariance}
+\end{align*}
+
+It should be mentioned, that by the same calculations it can easily be shown that:
+
+\begin{align*}
+  \E[M\vert V=v] &= \hat{\mu}\\
+  \Var[M\vert V=v]& = \Sigma _{BL}
+\end{align*}
+
+So the Black-Litterman mean and covariance are close to the normal posterior on the prior returns.
+
+\subsection{Optimizing in the Black-Litterman model}
+
+Now that we know, that after incorporating the views the \(N\) assets are \(N(\hat{\mu}, \Sigma +\Sigma _{BL})\), the
+optimization is handled just as in the original CAPM model, only with mean and covariance given in the predictive sense:
+
+Let \(w\in\R^N\) represent the asset shares in a portfolio. We then solve the problem
+\begin{gather}
+  \min_{w} w^T\left[\Sigma +\Sigma _{BL}\right] w,
+  \\\text{w.r.t}~~w^T \hat{\mu} = \mu_0,~\sum w_i =1,\notag
+  \\\text{+ maybe other conditions}\notag
+\end{gather}
+which is completely analogous to the normal CAPM/Markowitz model. We literally only substitue the mean and covariance. 
+The whole idea of the Black-Litterman setup is already included in these.
+
+Note, that in the first paper, only the returns were adjusted, while the covariance in the final optimization was still \(\Sigma\).
+From a Bayesian perspectice, it is definitely more sensible however to adjust the covariance matrix as well.
+\section{Discussion of the posterior and other parameters}
+
+\subsection{The posterior mean}
+
+When analysing the formula for the posterior
+
+\begin{equation*}
+  \hat{\mu} := \left[(\tau\Sigma)^{-1} + P^T\Lambda^{-1}P\right]^{-1}\left[(\tau\Sigma)^{-1}\Pi+P^T\Lambda^{-1}v\right]
+\end{equation*}
+we can make some important observations:
+\begin{enumerate}
+  \item[\(\bullet\)] A high uncertainty in the views (large \(\lambda_i\)) implies \(P^T\Lambda^{-1}P\) and \(P^T\Lambda^{-1}v\) are small. From this we see 
+                  that \(\hat{\mu}\approx \Pi\).
+  \item[\(\bullet\)]  Small values for \(\lambda_i\) on the other hand (high certainty in views) implies that the terms above dominate and we get \(\hat{\mu}\approx P^{-1}v\) 
+                    which means our views dominate the return vector (this is theoretical only, since by no means is \(P\) necessarily invertible - it is 
+                    not even square)
+  \item[\(\bullet\)] Small \(\tau\) means little uncertainty in prior and again \(\hat{\mu}\approx \Pi\)
+  \item[\(\bullet\)] Large \(\tau\) means high uncertainty in prior and again \(\hat{\mu}\approx P^{-1}v\) 
+\end{enumerate}
+
+\subsection{Choosing the model parameters}
+\begin{enumerate}
+  \item[\(\bullet\)] \(\Sigma\) represents the market covariance of risks. This is usually constructed from historical time series representing the \(N\) assets.
+  \item[\(\bullet\)] \(\tau\) is the uncertainty in the prior, scaling the market implied covariance \(\Sigma\). Usually this is a small value and \(0.05\) has been 
+  the ``go to'' in the literature.
+  \item[\(\bullet\)] \(P\) and \(v\) together define the outside view on the returns. These only make sense to define in tandem, which should be clear from the example 
+  in the last section. A not untypical case is \(P=I_N\), the identity matrix. This refers to the situation if the outside view just predescribes a fixed return 
+  \(v_i\) for asset \(i\).
+  \item[\(\bullet\)] \(\Lambda\) is the uncertainty in the views. This is a choice, but there is a inuitive way to construct this (see ``Idzorek method'' below)
+  \item[\(\bullet\)] \(\Pi\) is the prior of portfolio returns and the most tricky parameter. We will look at this in the next dedicated subsection.
+\end{enumerate}
+\subsection{A closer look at the choice of the prior mean}
+Choosing an appropriate prior for the asset returns is crucial in this setup and there are multiple schools of thought on this. In the original paper, the prior 
+was choosen to be in line with the market equilibrium portfolio. Basically think about the normal CAPM setup, where \(\Pi\) is the vector of expected returns 
+and \(\Sigma\) is the covariance matrix.
+
+When we look at the critical point \(w_0\) for the optimization of the risk-return trade-off with a risk-aversion factor \(\theta\)
+\begin{equation}
+  \max_{w} w^T\Pi - \frac{\theta}{2} w^T\Sigma w
+\end{equation}
+we get
+\begin{equation}
+  \theta\Sigma w_0 =\Pi
+\end{equation}
+So assuming we know of a optimal \(w_0\), this is exactly how we define \(\Pi\).
+
+Unfortunately, now we replaced the problem of finding \(\Pi\) with the problem of choosing an appropriate risk-aversion parameter \(\theta\) 
+and an equlibrium portfolio \(w_0\).
+
+There are usually two choices when it comes to \(w_0\):
+\begin{enumerate}
+  \item[\(\bullet\)] Assume a perfect market and choose \(w_0\) according to market weights, i.e. 
+  \begin{equation}
+    (w_0)_i=\frac{\text{mv of asset i in the market}}{\sum \text{mv of asset i}}
+  \end{equation}
+  This can be difficult to align with the actual asset universe one is interested in.
+  \item[\(\bullet\)] Assume that a company specific Asset Allocation (often the strategic asset allocation (SAA)) is an equilibrium (optimal) 
+  and define \(w_0 = {(saa)}_i\). With this setup, the views express how new information shifted the implied prior informed by the old SAA towards
+  new returns. Without views and optimizing with the same risk-aversion parameter, the new optimal portfolio would just be the SAA again.
+\end{enumerate}
+
+When choosing \(\theta\) we could be pragmatic and just define a company specific risk aversion. But there is also a data driven way. Since
+\(\theta\Sigma w_0 =\Pi\), we have \(E[w_0^T M] = w_0^T\Pi = w_0^T\theta\Sigma w_0\) and therfore
+\begin{equation}
+  \theta = \frac{E[w_0^T M]}{\text{Var}[w_0^T M]}
+\end{equation}
+If \(w_0\) is indeed the market equilibrium, it is reasonable to estimate \(\theta\) from a time series of returns of the market by calculating \(\E\) and 
+\(\text{Var}\) from it.
+
+In practice, \(\theta\) is often choosen with stability and feasability of the posterior mean in mind. That means we calculate \(\hat{\mu}\) for multiple \(\Pi=\Pi(\theta)\) 
+and choose one based on desired properties of the posterior (what is actually desirable here?).
+
+\section{The Idzorek method}
+In this section we look at Idzorek's method, which basically gives us an intuitive way to choose the view uncertainty \(\Lambda\).
+
+To do this we only look at the case where \(K=1\), so we only incorporate exactly one view \(p=P\in M(1\times N)\).
+Assume \(c\) to be our certainty about this view and \(\Lambda(c)=\lambda(c)\) the variance of the views we want to derive from this (which is a scalar now, since \(K=1\)). 
+It is reasonable to postulate \(\lambda(1)=0\) to represent full confidence (no uncertainty variable).
+
+Further we assume:
+\begin{equation}
+  \hat{\mu}(c) = \Pi + c\left(\hat{\mu}(1)-\Pi\right)
+\end{equation}
+where \(\hat{\mu}(c)\) is the BL posterior return with \(lambda(c)\). This formula essentially just proposes a linear relation between confidence and the distance between 
+prior and posterior.
+
+Plugging in the formulas for \(\hat{\mu}\) (using the version from \eqref{post_v1}), we get
+\begin{align*}
+  \tau\Sigma p^T\left[\tau p \Sigma p^T + \lambda(c)\right]^{-1}(v-p\Pi) &= c \tau\Sigma p^T\left[\tau p \Sigma p^T + \lambda(1)\right]^{-1}(v-p\Pi)\\
+  \Leftrightarrow \frac{1}{\tau p \Sigma p^T + \lambda(c)} &= c \frac{1}{\tau p \Sigma p^T}\\
+  \Leftrightarrow \lambda(c) &= \frac{1-c}{c} \tau p \Sigma p^T
+\end{align*}
+
+This is exactly the Idzorek construction of the view uncertainty. We can construct the view variance from an intuitive value \(c\), which is a new input to the model.
+
+In the case \(K>1\) we use this result to define \(\Lambda\) via:
+\begin{equation}
+  \lambda_{ii}(c_i) = \frac{1-c_i}{c_i} \tau p_i \Sigma p_i^T
+\end{equation}
+where \(p_i\) is the \(i\)-th row of the view matrix \(P\) and \(c_i\) is the certainty about this view. 
+So be defining a certainty for each view, we now have the full specification of \(Lambda\).
+
+I should be noted, that the derivation of \(\Lambda\) in the case \(K=1\) cannot be generalized, since the transformations in the equation above does not work in the full matrix case.
+\newpage
+\ % empty page
+\newpage
+
+\section{Backup}
+An alternative calculation of the predictive posterior via \(P^{M\vert V=v}\). This is slightly easier, since we do not have to rely 
+on quite as much matrix algebra as before.
+
+Let us define \(f(\mu\vert v)\) and \(g(v\vert \mu)\) as the densities of \(P^{M\vert V=v}\) and \(P^{V\vert M=\mu}\) 
+respectively and \(h(\mu)\) the density of \(M\). By definition we have \(f(\mu\vert v) = N(\mu, \Sigma)\), 
+\(g(\mu\vert v) = N(P\mu, \Lambda)\) and \(h(\mu) = N(\Pi, \tau\Sigma)\).
+
+Furthermore, for a symmetric, invertible \(A\) define the bilinear form \(\psi_A(v,w):=v^T{A^{-1}w}\), write \(I_N = (\delta_{ij})_{1\leq i,j\leq N}\) 
+for the identity matrix in \(M(N\times N)\) and define the Black-Litterman covariance as
+\begin{equation}
+  \Sigma_{BL}:=\left(P^T\Lambda^{-1}P+(\tau\Sigma)^{-1}\right)^{-1}
+\end{equation} 
+
+Then the usual Bayses formula yields:
+\begin{align*}
+  f(\mu\vert v) &= \frac{g(v\vert \mu)h(\mu)}{\int_\mu g(v\vert \mu) h(\mu)} \propto g(v\vert \mu)h(\mu)
+  \\&\propto \exp\left(-\frac{1}{2}(v-P\mu)^T\Lambda^{-1}(v-P\mu)\right)\exp\left(-\frac{1}{2}(\mu-\Pi)^T(\tau\Sigma)^{-1}(\mu-\Pi)\right)
+  \\& =\exp\left(-\frac{1}{2}\psi_{\Lambda}(v-P\mu,v-P\mu)-\frac{1}{2}\psi_{\tau\Sigma}(\mu-\Pi,\mu-\Pi)\right)
+  \\& =\exp\left(-\frac{1}{2}\psi_{\Lambda}(v,v)+\psi_{\Lambda}(v,P\mu)-\frac{1}{2}\psi_{\Lambda}(P\mu,P\mu)\right.
+  \\&\left.-\frac{1}{2}\psi_{\tau\Sigma}(\mu,\mu)+\psi_{\tau\Sigma}(\mu,\Pi)-\frac{1}{2}\psi_{\tau\Sigma}(\Pi,\Pi)\right)
+  \\&\propto \exp\left(-\frac{1}{2}\psi_{\Lambda}(P\mu,P\mu)
+  -\frac{1}{2}\psi_{\tau\Sigma}(\mu,\mu)+\psi_{\Lambda}(v,P\mu)+\psi_{\tau\Sigma}(\mu,\Pi)\right)
+  \\&=\exp\left(-\frac{1}{2}\psi_{\left(P^T\Lambda^{-1}P+(\tau\Sigma)^{-1}\right)^{-1}}(\mu,\mu)
+  +\psi_{I_N}(\mu,P^T\Lambda^{-1}v)+\psi_{I_N}(\mu,(\tau\Sigma)^{-1}\Pi)\right)
+  \\&=\exp\left(-\frac{1}{2}\psi_{\left(P^T\Lambda^{-1}P+(\tau\Sigma)^{-1}\right)^{-1}}(\mu,\mu)
+    +\psi_{I_N}(\mu,P^T\Lambda^{-1}v+(\tau\Sigma)^{-1}\Pi)\right)
+  \\&=\exp\left(-\frac{1}{2}\psi_{\Sigma_{BL}}(\mu,\mu)
+  +\psi_{\Sigma_{BL}}\left(\mu,\Sigma_{BL}\left[P^T\Lambda^{-1}v+(\tau\Sigma)^{-1}\Pi\right]\right)\right)
+  \\&\propto\exp\left(-\frac{1}{2}\psi_{\Sigma_{BL}}\left(\mu-\Sigma_{BL}\left[P^T\Lambda^{-1}v+(\tau\Sigma)^{-1}\Pi\right],\mu-\Sigma_{BL}\left[P^T\Lambda^{-1}v+(\tau\Sigma)^{-1}\Pi\right]\right)\right)
+\end{align*}
+
+From this we see, that the posterior of \(M\) given a view \(v\) is normal with the \textbf{Black-Litterman posterior mean} 
+\begin{equation}
+  \hat{\mu} := \Sigma_{BL}\left[P^T\Lambda^{-1}v+(\tau\Sigma)^{-1}\Pi\right] 
+\end{equation}
+and the \textbf{Black-Litterman posterior covariance} \(\Sigma_{BL}\).
+
+This approach is slightly easier, since the joint distribution of the vector \((M,V)\) is easier to calculate than the joint distribution of \((R,V)\) 
+(\(g(\mu,v)=g(v\vert \mu)h(\mu)\)).
+\newpage
+
+\section{Appendix}
+\begin{lemma}[The Woodbury Identity]
+  Assume the inverses needed all exist, then we have
+  \begin{equation}\label{woodbury}
+    (A+UCV)^{-1}=A^{-1} - A^{-1} U\left(C^{-1} + V A^{-1} U\right)VA^{-1}
+  \end{equation}
+\end{lemma}
+\end{document}
